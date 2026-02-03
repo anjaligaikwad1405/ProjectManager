@@ -1,22 +1,70 @@
 const mongoose = require('mongoose');
 
-const projectSchema = new mongoose.Schema({
-  // Student Information
+const teamMemberSchema = new mongoose.Schema({
   studentId: {
     type: String,
-    required: [true, 'Student ID is required'],
+    required: true,
     trim: true
   },
-  studentName: {
+  name: {
     type: String,
-    required: [true, 'Student name is required'],
+    required: true,
     trim: true
   },
-  branch: {
+  email: {
     type: String,
-    required: [true, 'Branch is required'],
-    enum: ['CSE', 'IT', 'ECE', 'EEE', 'MECH', 'CIVIL'],
+    required: true,
     trim: true
+  },
+  role: {
+    type: String,
+    enum: ['Team Leader', 'Developer', 'Designer', 'Tester'],
+    default: 'Developer'
+  }
+}, { _id: false });
+
+const guideSchema = new mongoose.Schema({
+  name: {
+    type: String,
+    required: true,
+    trim: true
+  },
+  email: {
+    type: String,
+    required: true,
+    trim: true
+  },
+  department: {
+    type: String,
+    required: true
+  },
+  phone: {
+    type: String,
+    trim: true
+  }
+}, { _id: false });
+
+const projectSchema = new mongoose.Schema({
+  // Team Information
+  teamName: {
+    type: String,
+    required: [true, 'Team name is required'],
+    trim: true
+  },
+  teamMembers: {
+    type: [teamMemberSchema],
+    validate: {
+      validator: function(v) {
+        return v && v.length > 0 && v.length <= 5;
+      },
+      message: 'Team must have 1-5 members'
+    }
+  },
+  
+  // Guide Information
+  guide: {
+    type: guideSchema,
+    required: [true, 'Guide information is required']
   },
   
   // Project Information
@@ -28,28 +76,39 @@ const projectSchema = new mongoose.Schema({
   description: {
     type: String,
     required: [true, 'Description is required'],
-    maxlength: 500
+    maxlength: 1000
+  },
+  branch: {
+    type: String,
+    required: [true, 'Branch is required'],
+    enum: ['CSE', 'IT', 'ECE', 'EEE', 'MECH', 'CIVIL']
   },
   
   // Project Phase
   phase: {
     type: String,
     required: true,
-    enum: ['Design', 'Development', 'Testing', 'Completed'],
-    default: 'Design'
+    enum: ['Planning', 'Design', 'Development', 'Testing', 'Completed'],
+    default: 'Planning'
   },
   
   // Guide Approval
   approvalStatus: {
     type: String,
     required: true,
-    enum: ['Pending', 'Approved', 'Rejected'],
+    enum: ['Pending', 'Approved', 'Rejected', 'Needs Revision'],
     default: 'Pending'
   },
   guideComments: {
     type: String,
-    maxlength: 200,
+    maxlength: 500,
     default: ''
+  },
+  
+  // Technology Stack
+  technologies: {
+    type: [String],
+    default: []
   },
   
   // Metadata
