@@ -4,25 +4,34 @@ import Navbar from '../components/Navbar';
 import StatusBadge from '../components/StatusBadge';
 import { projectAPI } from '../services/api';
 
-const ProjectStatus = ({ userRole }) => {
+const avatarColors = [
+  'var(--pastel-purple)',
+  'var(--pastel-pink)',
+  'var(--pastel-blue)',
+  'var(--pastel-peach)',
+  'var(--pastel-mint)'
+];
+
+const PHASES = ['Planning','Design','Development','Testing','Completed'];
+
+const ProjectStatus = ({ userRole, setUserRole }) => {
   const { id } = useParams();
   const navigate = useNavigate();
+
   const [project, setProject] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [updating, setUpdating] = useState(false);
   const [newPhase, setNewPhase] = useState('');
+  const [updating, setUpdating] = useState(false);
 
-  useEffect(() => {
-    fetchProject();
-  }, [id]);
+  useEffect(() => { fetchProject(); }, [id]);
 
   const fetchProject = async () => {
     try {
-      const response = await projectAPI.getProject(id);
-      setProject(response.data);
-      setNewPhase(response.data.phase);
-    } catch (err) {
-      alert('Failed to fetch project details');
+      const res = await projectAPI.getProject(id);
+      setProject(res.data);
+      setNewPhase(res.data.phase);
+    } catch {
+      alert('Project not found');
       navigate('/dashboard');
     } finally {
       setLoading(false);
@@ -33,94 +42,148 @@ const ProjectStatus = ({ userRole }) => {
     try {
       setUpdating(true);
       await projectAPI.updatePhase(id, newPhase);
-      alert('Phase updated successfully!');
-      fetchProject();
-    } catch (err) {
+      await fetchProject();       // refresh
+    } catch {
       alert('Failed to update phase');
     } finally {
       setUpdating(false);
     }
   };
 
-  if (loading) return <div className="loading">Loading...</div>;
-  if (!project) return <div className="error-message">Project not found</div>;
+  // ── guards ──
+  if (loading) return <div className="loading">Loading</div>;
+  if (!project) return null;
 
   return (
     <div>
-      <Navbar userRole={userRole} />
-      
+      <Navbar userRole={userRole} setUserRole={setUserRole} />
+
       <div className="container">
         <div className="detail-container">
+
+          {/* ── Header ── */}
           <div className="detail-header">
             <h1>{project.projectTitle}</h1>
-            <div>
+            <div className="detail-badges">
               <StatusBadge status={project.phase} type="phase" />
               <StatusBadge status={project.approvalStatus} type="approval" />
             </div>
           </div>
 
+          {/* ── Project Info ── */}
           <div className="detail-section">
-            <h3>Student Information</h3>
+            <h3>Project Info</h3>
             <div className="info-grid">
               <div className="info-item">
-                <span className="label">Student ID:</span>
-                <span className="value">{project.studentId}</span>
-              </div>
-              <div className="info-item">
-                <span className="label">Name:</span>
-                <span className="value">{project.studentName}</span>
-              </div>
-              <div className="info-item">
-                <span className="label">Branch:</span>
+                <span className="label">Branch</span>
                 <span className="value">{project.branch}</span>
+              </div>
+              <div className="info-item">
+                <span className="label">Phase</span>
+                <span className="value"><StatusBadge status={project.phase} type="phase" /></span>
+              </div>
+              <div className="info-item">
+                <span className="label">Approval</span>
+                <span className="value"><StatusBadge status={project.approvalStatus} type="approval" /></span>
+              </div>
+              <div className="info-item">
+                <span className="label">Created</span>
+                <span className="value">
+                  {new Date(project.createdAt).toLocaleDateString('en-IN', { year:'numeric', month:'short', day:'numeric' })}
+                </span>
               </div>
             </div>
           </div>
 
+          {/* ── Description ── */}
           <div className="detail-section">
-            <h3>Project Details</h3>
-            <p>{project.description}</p>
+            <h3>Description</h3>
+            <p className="detail-description">{project.description}</p>
           </div>
 
-          {project.guideComments && (
-            <div className="detail-section guide-section">
-              <h3>Guide Comments</h3>
-              <p>{project.guideComments}</p>
+          {/* ── Technologies ── */}
+          {project.technologies && project.technologies.length > 0 && (
+            <div className="detail-section">
+              <h3>Technologies</h3>
+              <div className="tech-stack">
+                {project.technologies.map((t, i) => (
+                  <span className="tech-tag" key={i}>{t}</span>
+                ))}
+              </div>
             </div>
           )}
 
+          {/* ── Team ── */}
+          <div className="detail-section">
+            <h3>Team · {project.teamName}</h3>
+            <div className="team-members-grid">
+              {project.teamMembers && project.teamMembers.map((m, i) => (
+                <div className="team-member-card" key={i}>
+                  <div className="member-avatar" style={{ background: avatarColors[i % avatarColors.length], width: 42, height: 42, fontSize: '1rem' }}>
+                    {m.name.charAt(0).toUpperCase()}
+                  </div>
+                  <div className="member-card-info">
+                    <div className="member-card-name">{m.name}</div>
+                    <div className="member-card-sub">{m.studentId} · {m.email}</div>
+                  </div>
+                  <span className="member-role">{m.role}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* ── Guide ── */}
+          {project.guide && (
+            <div className="detail-section">
+              <h3>Guide</h3>
+              <div className="guide-detail-card">
+                <div className="member-avatar" style={{ background: 'var(--pastel-pink)', width: 42, height: 42, fontSize: '1rem' }}>
+                  {project.guide.name.charAt(0).toUpperCase()}
+                </div>
+                <div className="member-card-info">
+                  <div className="member-card-name">{project.guide.name}</div>
+                  <div className="member-card-sub">
+                    {project.guide.department}
+                    {project.guide.email && ` · ${project.guide.email}`}
+                    {project.guide.phone && ` · ${project.guide.phone}`}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ── Guide Comments ── */}
+          {project.guideComments && (
+            <div className="detail-section">
+              <h3>Guide Comments</h3>
+              <div className="guide-comments">
+                <span>{project.guideComments}</span>
+              </div>
+            </div>
+          )}
+
+          {/* ── Phase Update (student only, not rejected) ── */}
           {userRole === 'student' && project.approvalStatus !== 'Rejected' && (
             <div className="detail-section">
-              <h3>Update Project Phase</h3>
+              <h3>Update Phase</h3>
               <div className="phase-update">
-                <select
-                  value={newPhase}
-                  onChange={(e) => setNewPhase(e.target.value)}
-                  className="form-control"
-                >
-                  <option value="Design">Design</option>
-                  <option value="Development">Development</option>
-                  <option value="Testing">Testing</option>
-                  <option value="Completed">Completed</option>
+                <select className="form-control" value={newPhase} onChange={e => setNewPhase(e.target.value)}>
+                  {PHASES.map(p => <option key={p} value={p}>{p}</option>)}
                 </select>
-                <button 
+                <button
                   className="btn btn-primary"
                   onClick={handleUpdatePhase}
                   disabled={updating || newPhase === project.phase}
                 >
-                  {updating ? 'Updating...' : 'Update Phase'}
+                  {updating ? 'Updating…' : 'Update'}
                 </button>
               </div>
             </div>
           )}
 
+          {/* ── Back ── */}
           <div className="form-actions">
-            <button 
-              className="btn btn-outline"
-              onClick={() => navigate('/dashboard')}
-            >
-              Back to Dashboard
-            </button>
+            <button className="btn btn-outline" onClick={() => navigate('/dashboard')}>← Back</button>
           </div>
         </div>
       </div>

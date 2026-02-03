@@ -2,42 +2,54 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 const Login = ({ setUserRole }) => {
-  const [role, setRole] = useState('student');
+  const [selected, setSelected] = useState(null);
   const navigate = useNavigate();
 
-  const handleLogin = (e) => {
-    e.preventDefault();
-    setUserRole(role);
+  const handleLogin = () => {
+    if (!selected) return;
+    setUserRole(selected);
     navigate('/dashboard');
   };
 
   return (
     <div className="login-container">
       <div className="login-box">
-        <h1>🎓 Student Project Tracker</h1>
-        <p className="subtitle">Login to continue</p>
+        {/* Logo mark */}
+        <div className="login-logo-mark">✦</div>
 
-        <form onSubmit={handleLogin}>
-          <div className="form-group">
-            <label>Select Role:</label>
-            <select 
-              value={role} 
-              onChange={(e) => setRole(e.target.value)}
-              className="form-control"
-            >
-              <option value="student">Student</option>
-              <option value="guide">Guide/Admin</option>
-            </select>
+        <h1>Project Tracker</h1>
+        <p className="subtitle">Choose your role to continue</p>
+
+        {/* Role cards */}
+        <div className="role-cards">
+          <div
+            className={`role-card ${selected === 'student' ? 'active' : ''}`}
+            onClick={() => setSelected('student')}
+          >
+            <div className="role-icon">🎓</div>
+            <div className="role-title">Student</div>
+            <div className="role-desc">Create & manage projects</div>
           </div>
 
-          <button type="submit" className="btn btn-primary btn-block">
-            Login
-          </button>
-        </form>
-
-        <div className="demo-note">
-          <small>Demo Mode: No authentication required</small>
+          <div
+            className={`role-card ${selected === 'guide' ? 'active' : ''}`}
+            onClick={() => setSelected('guide')}
+          >
+            <div className="role-icon">📋</div>
+            <div className="role-title">Guide</div>
+            <div className="role-desc">Review & approve projects</div>
+          </div>
         </div>
+
+        <button
+          className="btn btn-primary btn-block"
+          onClick={handleLogin}
+          disabled={!selected}
+        >
+          Continue
+        </button>
+
+        <div className="demo-note">Demo mode · No authentication required</div>
       </div>
     </div>
   );

@@ -1,36 +1,30 @@
 import React from 'react';
 
 const StatusBadge = ({ status, type }) => {
-  // type can be 'phase' or 'approval'
-  
   const getClassName = () => {
     if (type === 'phase') {
-      const phaseColors = {
-        'Design': 'badge-design',
-        'Development': 'badge-development',
-        'Testing': 'badge-testing',
-        'Completed': 'badge-completed'
+      const map = {
+        'Planning': 'badge badge-planning',
+        'Design': 'badge badge-design',
+        'Development': 'badge badge-development',
+        'Testing': 'badge badge-testing',
+        'Completed': 'badge badge-completed'
       };
-      return `badge ${phaseColors[status] || 'badge-default'}`;
+      return map[status] || 'badge';
     }
-    
     if (type === 'approval') {
-      const approvalColors = {
-        'Pending': 'badge-pending',
-        'Approved': 'badge-approved',
-        'Rejected': 'badge-rejected'
+      const map = {
+        'Pending': 'badge badge-pending',
+        'Approved': 'badge badge-approved',
+        'Rejected': 'badge badge-rejected',
+        'Needs Revision': 'badge badge-needs-revision'
       };
-      return `badge ${approvalColors[status] || 'badge-default'}`;
+      return map[status] || 'badge';
     }
-    
-    return 'badge badge-default';
+    return 'badge';
   };
 
-  return (
-    <span className={getClassName()}>
-      {status}
-    </span>
-  );
+  return <span className={getClassName()}>{status}</span>;
 };
 
 export default StatusBadge;

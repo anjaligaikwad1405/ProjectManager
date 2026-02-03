@@ -3,135 +3,170 @@ import Navbar from '../components/Navbar';
 import StatusBadge from '../components/StatusBadge';
 import { projectAPI } from '../services/api';
 
-const GuideApproval = ({ userRole }) => {
-  const [projects, setProjects] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedProject, setSelectedProject] = useState(null);
-  const [approvalStatus, setApprovalStatus] = useState('Approved');
-  const [comments, setComments] = useState('');
+const avatarColors = [
+  'var(--pastel-purple)',
+  'var(--pastel-pink)',
+  'var(--pastel-blue)',
+  'var(--pastel-peach)',
+  'var(--pastel-mint)'
+];
 
-  useEffect(() => {
-    fetchProjects();
-  }, []);
+const GuideApproval = ({ userRole, setUserRole }) => {
+  const [projects, setProjects]           = useState([]);
+  const [loading,  setLoading]           = useState(true);
+  const [selected, setSelected]          = useState(null);   // project opened in modal
+  const [decision, setDecision]          = useState('Approved');
+  const [comments, setComments]          = useState('');
+  const [submitting, setSubmitting]      = useState(false);
+
+  useEffect(() => { fetchProjects(); }, []);
 
   const fetchProjects = async () => {
     try {
-      const response = await projectAPI.getAllProjects();
-      setProjects(response.data.filter(p => p.approvalStatus === 'Pending'));
-    } catch (err) {
+      const res = await projectAPI.getAllProjects();
+      setProjects(res.data.filter(p => p.approvalStatus === 'Pending'));
+    } catch {
       alert('Failed to fetch projects');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleApprove = async (projectId) => {
+  const closeModal = () => { setSelected(null); setComments(''); setDecision('Approved'); };
+
+  const handleSubmitDecision = async () => {
     try {
-      await projectAPI.updateApproval(projectId, {
-        approvalStatus,
+      setSubmitting(true);
+      await projectAPI.updateApproval(selected._id, {
+        approvalStatus: decision,
         guideComments: comments
       });
-      alert('Project status updated successfully!');
-      setSelectedProject(null);
-      setComments('');
-      fetchProjects();
-    } catch (err) {
-      alert('Failed to update approval status');
+      closeModal();
+      fetchProjects();            // refresh list
+    } catch {
+      alert('Failed to update approval');
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
     <div>
-      <Navbar userRole={userRole} />
-      
-      <div className="container">
-        <h1>Pending Approvals</h1>
+      <Navbar userRole={userRole} setUserRole={setUserRole} />
 
-        {loading && <div className="loading">Loading...</div>}
+      <div className="container">
+        <div className="dashboard-header">
+          <h1 className="dashboard-title">Approvals</h1>
+          <span className="approval-count-tag">{projects.length} pending</span>
+        </div>
+
+        {loading  && <div className="loading">Loading</div>}
 
         {!loading && projects.length === 0 && (
           <div className="empty-state">
-            <p>No pending approvals</p>
+            <div className="empty-state-icon">✓</div>
+            <p>All caught up</p>
           </div>
         )}
 
-        <div className="approval-grid">
-          {projects.map(project => (
-            <div key={project._id} className="approval-card">
-              <div className="card-header">
-                <h3>{project.projectTitle}</h3>
-                <StatusBadge status={project.phase} type="phase" />
-              </div>
+        {/* ── Cards ── */}
+        {!loading && (
+          <div className="projects-grid">
+            {projects.map(project => (
+              <div className="project-card" key={project._id}>
+                <div className="card-header">
+                  <h3>{project.projectTitle}</h3>
+                  <div className="card-badges">
+                    <StatusBadge status={project.phase} type="phase" />
+                    <StatusBadge status={project.approvalStatus} type="approval" />
+                  </div>
+                </div>
 
-              <div className="card-body">
-                <p><strong>Student:</strong> {project.studentName} ({project.studentId})</p>
-                <p><strong>Branch:</strong> {project.branch}</p>
-                <p>{project.description}</p>
-              </div>
+                <div className="card-body">
+                  {/* Team */}
+                  <div className="team-info">
+                    <div className="team-name">⌂ {project.teamName}</div>
+                    <div className="team-members-list">
+                      {project.teamMembers && project.teamMembers.map((m, i) => (
+                        <div className="team-member" key={i}>
+                          <div className="member-avatar" style={{ background: avatarColors[i % avatarColors.length] }}>
+                            {m.name.charAt(0).toUpperCase()}
+                          </div>
+                          <span className="member-name">{m.name}</span>
+                          <span className="member-role">{m.role}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
 
-              <div className="card-footer">
-                <button 
-                  className="btn btn-primary"
-                  onClick={() => setSelectedProject(project)}
-                >
-                  Review
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
+                  {/* Guide */}
+                  {project.guide && (
+                    <div className="guide-info">
+                      <div className="guide-label">Guide</div>
+                      <div className="guide-name">{project.guide.name}</div>
+                      <div className="guide-dept">{project.guide.department}</div>
+                    </div>
+                  )}
 
-        {selectedProject && (
-          <div className="modal-overlay">
-            <div className="modal">
-              <h2>Review Project</h2>
-              <p><strong>{selectedProject.projectTitle}</strong></p>
+                  <p className="description">{project.description}</p>
 
-              <div className="form-group">
-                <label>Decision</label>
-                <select
-                  value={approvalStatus}
-                  onChange={(e) => setApprovalStatus(e.target.value)}
-                  className="form-control"
-                >
-                  <option value="Approved">Approve</option>
-                  <option value="Rejected">Reject</option>
-                </select>
-              </div>
+                  {/* Tech */}
+                  {project.technologies && project.technologies.length > 0 && (
+                    <div className="tech-stack">
+                      {project.technologies.map((t, i) => (
+                        <span className="tech-tag" key={i}>{t}</span>
+                      ))}
+                    </div>
+                  )}
+                </div>
 
-              <div className="form-group">
-                <label>Comments (Optional)</label>
-                <textarea
-                  value={comments}
-                  onChange={(e) => setComments(e.target.value)}
-                  className="form-control"
-                  rows="3"
-                  maxLength="200"
-                  placeholder="Add feedback for student"
-                />
+                <div className="card-footer">
+                  <button className="btn btn-primary" onClick={() => setSelected(project)}>Review</button>
+                </div>
               </div>
-
-              <div className="form-actions">
-                <button 
-                  className="btn btn-outline"
-                  onClick={() => {
-                    setSelectedProject(null);
-                    setComments('');
-                  }}
-                >
-                  Cancel
-                </button>
-                <button 
-                  className="btn btn-primary"
-                  onClick={() => handleApprove(selectedProject._id)}
-                >
-                  Submit Decision
-                </button>
-              </div>
-            </div>
+            ))}
           </div>
         )}
       </div>
+
+      {/* ── Modal ── */}
+      {selected && (
+        <div className="modal-overlay" onClick={closeModal}>
+          <div className="modal" onClick={e => e.stopPropagation()}>
+            <h2>Review Project</h2>
+            <p className="modal-project-title">{selected.projectTitle}</p>
+            <p className="modal-team-name">⌂ {selected.teamName}</p>
+
+            <div className="form-group">
+              <label>Decision</label>
+              <select className="form-control" value={decision} onChange={e => setDecision(e.target.value)}>
+                <option value="Approved">Approve</option>
+                <option value="Rejected">Reject</option>
+                <option value="Needs Revision">Needs Revision</option>
+              </select>
+            </div>
+
+            <div className="form-group">
+              <label>Comments <span className="optional">(optional)</span></label>
+              <textarea
+                className="form-control"
+                rows="3"
+                maxLength={500}
+                placeholder="Leave feedback for the team…"
+                value={comments}
+                onChange={e => setComments(e.target.value)}
+              />
+            </div>
+
+            <div className="form-actions" style={{ marginTop: '1.5rem', paddingTop: 0, borderTop: 'none' }}>
+              <button className="btn btn-outline" onClick={closeModal}>Cancel</button>
+              <button className="btn btn-primary" onClick={handleSubmitDecision} disabled={submitting}>
+                {submitting ? 'Submitting…' : 'Submit Decision'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
